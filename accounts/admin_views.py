@@ -126,6 +126,24 @@ class AdminUsersListView(APIView):
         ]
         return paginator.get_paginated_response(data)
 
+    def post(self, request):
+        from .admin_crud_views import AdminUserCreateSerializer
+        serializer = AdminUserCreateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(
+            {
+                "id": user.id,
+                "full_name": user.full_name,
+                "email": user.email,
+                "role": user.role,
+                "is_active": user.is_active,
+                "is_email_verified": user.is_email_verified,
+                "date_joined": user.date_joined,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
 
 class AdminUserDetailView(APIView):
     permission_classes = [IsAdminRole]
@@ -143,15 +161,25 @@ class AdminUserDetailView(APIView):
                 )
 
         updated_fields = []
+        if "full_name" in request.data:
+            target.full_name = str(request.data["full_name"]).strip()
+            updated_fields.append("full_name")
+        if "is_email_verified" in request.data:
+            target.is_email_verified = bool(request.data["is_email_verified"])
+            updated_fields.append("is_email_verified")
         if "is_active" in request.data:
             target.is_active = bool(request.data["is_active"])
             updated_fields.append("is_active")
         if "role" in request.data and request.data["role"] in (User.Role.STUDENT, User.Role.ADMIN):
             target.role = request.data["role"]
-            updated_fields.append("role")
+            target.is_staff = target.role == User.Role.ADMIN
+            updated_fields.extend(["role", "is_staff"])
+        if request.data.get("password"):
+            target.set_password(str(request.data["password"]))
+            updated_fields.append("password")
 
         if updated_fields:
-            target.save(update_fields=updated_fields)
+            target.save(update_fields=list(dict.fromkeys(updated_fields)))
 
         return Response({
             "id": target.id,
@@ -161,6 +189,16 @@ class AdminUserDetailView(APIView):
             "is_active": target.is_active,
             "is_email_verified": target.is_email_verified,
         })
+
+    def delete(self, request, pk):
+        target = get_object_or_404(User, pk=pk)
+        if target.id == request.user.id:
+            return Response(
+                {"detail": "O‘zingizning profilingizni o‘chirish mumkin emas."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        target.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class AdminResultsListView(APIView):
@@ -219,6 +257,7 @@ class AdminContentSummaryView(APIView):
                 topics_data.append({
                     "id": t.id,
                     "title": t.title,
+                    "description": t.description,
                     "order": t.order,
                     "is_active": t.is_active,
                     "questions_count": st.get("questions_count", 0),
@@ -229,6 +268,7 @@ class AdminContentSummaryView(APIView):
             result.append({
                 "id": m.id,
                 "title": m.title,
+                "description": m.description,
                 "order": m.order,
                 "topics": topics_data,
             })
