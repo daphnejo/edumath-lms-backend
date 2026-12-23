@@ -102,12 +102,10 @@ def send_with_resend(
     )
 
     if response.status_code >= 400:
-        logger.error(
-            "Resend API error %s for to=%s from=%s body=%s",
-            response.status_code,
-            to_email,
-            settings.RESEND_FROM_EMAIL,
-            response.text,
+        msg = (
+            f"Resend API error {response.status_code} "
+            f"for to={to_email} from={settings.RESEND_FROM_EMAIL}: {response.text}"
         )
-    response.raise_for_status()
+        logger.error(msg)
+        raise requests.HTTPError(msg, response=response)
     return True
