@@ -1,6 +1,9 @@
+import logging
 import requests
 from django.conf import settings
 from django.core.mail import send_mail
+
+logger = logging.getLogger(__name__)
 
 
 def send_verification_email(to_email: str, code: str, is_resend: bool = False) -> bool:
@@ -98,5 +101,13 @@ def send_with_resend(
         timeout=15,
     )
 
+    if response.status_code >= 400:
+        logger.error(
+            "Resend API error %s for to=%s from=%s body=%s",
+            response.status_code,
+            to_email,
+            settings.RESEND_FROM_EMAIL,
+            response.text,
+        )
     response.raise_for_status()
     return True

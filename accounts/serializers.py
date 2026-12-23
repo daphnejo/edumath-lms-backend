@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.db import transaction
 from .email_utils import send_verification_email
 from rest_framework import serializers
 
@@ -23,20 +24,21 @@ class RegisterSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         password = validated_data.pop("password")
 
-        user = User.objects.create_user(
-            password=password,
-            is_active=True,
-            is_email_verified=False,
-            **validated_data
-        )
+        with transaction.atomic():
+            user = User.objects.create_user(
+                password=password,
+                is_active=True,
+                is_email_verified=False,
+                **validated_data
+            )
 
-        code = user.generate_verification_code()
+            code = user.generate_verification_code()
 
-        send_verification_email(
-            to_email=user.email,
-            code=code,
-            is_resend=False,
-        )
+            send_verification_email(
+                to_email=user.email,
+                code=code,
+                is_resend=False,
+            )
 
         return user
 
