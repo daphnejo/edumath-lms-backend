@@ -11,6 +11,7 @@ from .admin_crud_views import (
     AdminResultDeleteViewSet,
     AdminTopicViewSet,
 )
+from .admin_upload_views import AdminMaterialFileUploadView
 from .admin_views import (
     AdminContentSummaryView,
     AdminOverviewView,
@@ -35,5 +36,6 @@ urlpatterns = [
     path("users/<int:pk>/", AdminUserDetailView.as_view(), name="admin-user-detail"),
     path("results/", AdminResultsListView.as_view(), name="admin-results"),
     path("content/", AdminContentSummaryView.as_view(), name="admin-content"),
+    path("materials/upload/", AdminMaterialFileUploadView.as_view(), name="admin-material-upload"),
     path("", include(router.urls)),
 ]

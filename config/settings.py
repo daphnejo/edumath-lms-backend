@@ -244,3 +244,7 @@ RESEND_FROM_EMAIL = os.getenv(
     "EduMath LMS <noreply@edumath.uz>",
 )
 RESEND_REPLY_TO = os.getenv("RESEND_REPLY_TO", "")
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "")
+SUPABASE_STORAGE_BUCKET = os.getenv("SUPABASE_STORAGE_BUCKET", "edumath-materials")
